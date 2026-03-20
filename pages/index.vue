@@ -166,10 +166,10 @@ x
   text-transform: uppercase;
 }
 
-/* Bouton Réservation */
+
 .reservation-button {
   display: inline-block;
-  background: rgba(0, 0, 0, 0.7);  /* Fond noir semi-transparent */
+  background: rgba(0, 0, 0, 0.7);  
   color: white;
   padding: 1.2rem 3rem;
   border-radius: 8px;
@@ -181,7 +181,7 @@ x
   text-transform: uppercase;
   transition: all 0.3s;
   margin-top: 2rem;
-  backdrop-filter: blur(10px);  /* Effet de flou */
+  backdrop-filter: blur(10px); 
 }
 
 .reservation-button:hover {
@@ -317,7 +317,7 @@ x
   }
 }
 
-/* Section Contact & Localisation */
+
 .contact-section {
   background: #ffffff;
   padding: 6rem 3rem;
