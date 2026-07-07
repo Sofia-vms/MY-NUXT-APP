@@ -1,0 +1,49 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model Service {
+  id           Int           @id @default(autoincrement())
+  nom          String
+  description  String        @db.Text
+  prixMin      Float         @map("prix_min")
+  prixMax      Float         @map("prix_max")
+  duree        Int
+  image        String
+  categorie    String
+  reservations Reservation[]
+
+  @@map("services")
+}
+
+model Reservation {
+  id              Int                @id @default(autoincrement())
+  clientNom       String
+  clientEmail     String
+  clientTelephone String
+  service         Service            @relation(fields: [serviceId], references: [id])
+  serviceId       Int
+  date            String
+  heure           String
+  longueur        String?
+  acompte         Float              @default(20)
+  statut          StatutReservation  @default(EN_ATTENTE)
+  createdAt       DateTime           @default(now())
+
+  @@map("reservations")
+}
+
+enum StatutReservation {
+  EN_ATTENTE
+  CONFIRMEE
+  ANNULEE
+}
