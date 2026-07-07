@@ -5,24 +5,57 @@
     </section>
 
     <div class="reservation-container">
-      <div class="step">
+      <div v-if="pending" class="step">
+        <AtomsAppText align="center">Chargement de votre réservation...</AtomsAppText>
+      </div>
+
+      <div v-else-if="error || !reservation" class="step">
+        <AtomsAppText align="center">❌ Réservation introuvable.</AtomsAppText>
+        <div class="error-action">
+          <NuxtLink to="/services"><AtomsAppButton variant="black">Retour aux services</AtomsAppButton></NuxtLink>
+        </div>
+      </div>
+
+      <div v-else-if="confirmed" class="step">
+        <AtomsAppHeading tag="h2" size="md" class="mb-4">✅ Réservation confirmée</AtomsAppHeading>
+        <AtomsAppText>Merci {{ reservation.clientNom }}, votre rendez-vous pour <strong>{{ reservation.service.nom }}</strong> le <strong>{{ reservation.date }} à {{ reservation.heure }}</strong> est confirmé.</AtomsAppText>
+        <AtomsAppText variant="muted" class="mt-4">Un email de confirmation a été envoyé à {{ reservation.clientEmail }}.</AtomsAppText>
+        <div class="mt-8">
+          <NuxtLink to="/"><AtomsAppButton variant="black">Retour à l'accueil</AtomsAppButton></NuxtLink>
+        </div>
+      </div>
+
+      <div v-else class="step">
         <AtomsAppHeading tag="h2" size="md" class="mb-8">3. Formulaire de paiement</AtomsAppHeading>
-        
+
         <div class="payment-recap">
-          <AtomsAppText>Vous avez choisi : <strong>{{ route.query.service || 'Prestation' }}</strong></AtomsAppText>
-          <AtomsAppText>Le : <strong>{{ route.query.date }} à {{ route.query.time }}</strong></AtomsAppText>
-          <AtomsAppText size="lg" class="price-big">Acompte à régler : {{ route.query.price || '20' }} €</AtomsAppText>
+          <AtomsAppText>Vous avez choisi : <strong>{{ reservation.service.nom }}</strong></AtomsAppText>
+          <AtomsAppText>Le : <strong>{{ reservation.date }} à {{ reservation.heure }}</strong></AtomsAppText>
+          <AtomsAppText size="lg" class="price-big">Acompte à régler : {{ reservation.acompte }} €</AtomsAppText>
         </div>
 
         <div class="paypal-section">
-          <AtomsAppText v-if="!sdkLoaded" variant="muted" class="mb-4">
+          <AtomsAppText v-if="!sdkLoaded && !paypalFailed" variant="muted" class="mb-4">
             Chargement du paiement sécurisé...
           </AtomsAppText>
-          
+          <AtomsAppText v-if="paypalFailed" variant="muted" class="mb-4">
+            Le paiement en ligne n'est pas disponible en mode démo. Vous pouvez confirmer votre réservation directement :
+          </AtomsAppText>
+
           <div id="paypal-button-container"></div>
-          
-          <AtomsAppButton v-if="!sdkLoaded" variant="black" :full="true" :disabled="true">
-            PATIENTEZ...
+
+          <transition name="fade">
+            <p v-if="confirmError" class="submit-error" role="alert">❌ {{ confirmError }}</p>
+          </transition>
+
+          <AtomsAppButton
+            v-if="paypalFailed"
+            variant="black"
+            :full="true"
+            :disabled="confirming"
+            @click="confirmReservation"
+          >
+            {{ confirming ? 'CONFIRMATION EN COURS...' : 'CONFIRMER LA RÉSERVATION (DÉMO)' }}
           </AtomsAppButton>
         </div>
       </div>
@@ -31,48 +64,75 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, computed } from 'vue'
 import { useRoute } from 'vue-router'
 
 const route = useRoute()
+const reservationId = computed(() => Number(route.query.reservationId))
+
+const { data: reservation, pending, error, refresh } = await useFetch(
+  () => `/api/reservations/${reservationId.value}`,
+  { immediate: !!reservationId.value }
+)
+
 const sdkLoaded = ref(false)
+const paypalFailed = ref(false)
+const confirming = ref(false)
+const confirmError = ref(null)
+const confirmed = ref(false)
 
 onMounted(() => {
-  // Chargement dynamique du SDK PayPal
+  if (!reservationId.value) return
+
   const script = document.createElement("script")
-  // ⚠️ Remplace PAYPAL //
   script.src = "https://www.paypal.com/sdk/js?client-id=YOUR_CLIENT_ID&currency=EUR"
   script.addEventListener("load", () => {
     sdkLoaded.value = true
-    renderPayPalButton() 
+    renderPayPalButton()
+  })
+  script.addEventListener("error", () => {
+    paypalFailed.value = true
   })
   document.body.appendChild(script)
+
+  // Filet de sécurité si le SDK PayPal (sandbox non configuré) ne répond jamais
+  setTimeout(() => {
+    if (!sdkLoaded.value) paypalFailed.value = true
+  }, 4000)
 })
 
 const renderPayPalButton = () => {
-  if (window.paypal) {
+  if (window.paypal && reservation.value) {
     window.paypal.Buttons({
       createOrder: (data, actions) => {
         return actions.order.create({
           purchase_units: [{
-            amount: {
-              // On s'assure que le prix envoyé est bien 20.00
-              value: route.query.price || "20.00" 
-            },
-            description: `Acompte réservation : ${route.query.service || 'Coiffure'}`
+            amount: { value: String(reservation.value.acompte) },
+            description: `Acompte réservation : ${reservation.value.service.nom}`
           }]
         })
       },
-      onApprove: async (data, actions) => {
-        const details = await actions.order.capture()
-        alert(`Merci ${details.payer.name.given_name} ! Votre acompte a été réglé.`)
-        // redirection router.push('/confirmation')
+      onApprove: async () => {
+        await confirmReservation()
       },
-      onError: (err) => {
-        console.error("Erreur PayPal :", err)
-        alert("Le paiement n'a pas pu aboutir. Veuillez réessayer.")
+      onError: () => {
+        paypalFailed.value = true
       }
     }).render('#paypal-button-container')
+  }
+}
+
+const confirmReservation = async () => {
+  confirmError.value = null
+  confirming.value = true
+  try {
+    await $fetch(`/api/reservations/${reservationId.value}/confirmer`, { method: 'POST' })
+    await refresh()
+    confirmed.value = true
+  } catch (e) {
+    confirmError.value = e?.data?.statusMessage || 'La confirmation a échoué. Merci de réessayer.'
+  } finally {
+    confirming.value = false
   }
 }
 </script>
@@ -118,6 +178,18 @@ const renderPayPalButton = () => {
   margin-top: 1rem;
   width: 100%;
 }
+.submit-error { color: #c0392b; background: #fdecea; border: 1px solid #f5b7b1; padding: 0.75rem 1rem; border-radius: 8px; margin-bottom: 1rem; }
+.error-action { margin-top: 1.5rem; display: flex; justify-content: center; }
 .mb-4 { margin-bottom: 1rem; }
 .mb-8 { margin-bottom: 2rem; }
+.mt-4 { margin-top: 1rem; }
+.mt-8 { margin-top: 2rem; }
+
+.fade-enter-active, .fade-leave-active { transition: all 0.3s; }
+.fade-enter-from, .fade-leave-to { opacity: 0; transform: translateY(10px); }
+
+@media (max-width: 600px) {
+  .reservation-hero { padding: 6rem 1.5rem 2.5rem; }
+  .step { padding: 1.75rem; }
+}
 </style>
