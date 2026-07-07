@@ -12,7 +12,6 @@
   <NuxtLink to="/services">
   <AtomsAppButton variant="black">Prendre rendez-vous</AtomsAppButton>
 </NuxtLink>
-x
     </section>
 
     <!-- Galerie 8 images -->
@@ -106,8 +105,9 @@ x
               width="100%" 
               height="450" 
               style="border:0;" 
-              allowfullscreen="" 
-              loading="lazy" 
+              allowfullscreen=""
+              loading="lazy"
+              title="Localisation de Poppin Hair sur Google Maps"
               referrerpolicy="no-referrer-when-downgrade">
             </iframe>
           </div>

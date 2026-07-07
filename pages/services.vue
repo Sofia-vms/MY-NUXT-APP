@@ -31,7 +31,7 @@
 </template>
 
 <script setup>
-// On récupère les données de l'API Nitro
+
 const { data, pending, error } = await useFetch('/api/services');
 </script>
 
@@ -41,25 +41,23 @@ const { data, pending, error } = await useFetch('/api/services');
   background: #ffffff;
 }
 
-/* Style de l'en-tête */
+
 .services-hero {
   padding: 8rem 2rem 4rem 2rem;
   text-align: center;
 }
 
-/* On a supprimé le CSS du h1 et du p car les Atomes s'en occupent ! */
 
-/* Style de la GRILLE */
 .gallery {
   display: grid;
   grid-template-columns: repeat(4, 1fr); 
   gap: 2rem;
-  padding: 0 8rem 8rem 8rem; /* Ajusté pour laisser de l'espace en bas */
+  padding: 0 8rem 8rem 8rem;
   max-width: 100%;
   margin: 0 auto;
 }
 
-/* RESPONSIVE */
+
 @media (max-width: 1200px) {
   .gallery {
     grid-template-columns: repeat(3, 1fr);

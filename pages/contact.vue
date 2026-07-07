@@ -30,39 +30,42 @@
           <VeeForm @submit="onSubmit">
             
             <div class="form-group">
-              <label>Nom complet</label>
-              <VeeField 
-                name="fullname" 
-                rules="required" 
-                placeholder="Votre nom" 
-                class="custom-input" 
+              <label for="fullname">Nom complet</label>
+              <VeeField
+                id="fullname"
+                name="fullname"
+                rules="required"
+                placeholder="Votre nom"
+                class="custom-input"
               />
-              <VeeErrorMessage name="fullname" class="error-msg" />
+              <VeeErrorMessage name="fullname" class="error-msg" as="p" role="alert" />
             </div>
 
             <div class="form-group">
-              <label>Email</label>
-              <VeeField 
-                name="email" 
-                rules="required|email" 
-                type="email" 
-                placeholder="votre@email.com" 
-                class="custom-input" 
+              <label for="email">Email</label>
+              <VeeField
+                id="email"
+                name="email"
+                rules="required|email"
+                type="email"
+                placeholder="votre@email.com"
+                class="custom-input"
               />
-              <VeeErrorMessage name="email" class="error-msg" />
+              <VeeErrorMessage name="email" class="error-msg" as="p" role="alert" />
             </div>
 
             <div class="form-group">
-              <label>Message</label>
-              <VeeField 
-                name="message" 
-                as="textarea" 
-                rules="required" 
-                rows="5" 
-                placeholder="Votre message..." 
-                class="custom-textarea" 
+              <label for="message">Message</label>
+              <VeeField
+                id="message"
+                name="message"
+                as="textarea"
+                rules="required"
+                rows="5"
+                placeholder="Votre message..."
+                class="custom-textarea"
               />
-              <VeeErrorMessage name="message" class="error-msg" />
+              <VeeErrorMessage name="message" class="error-msg" as="p" role="alert" />
             </div>
 
             <div class="form-actions">
